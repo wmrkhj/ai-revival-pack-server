@@ -108,7 +108,7 @@ async function listEntries(env, ns, limit = 1000) {
 const RL = new Map(), RL_MAX = 60, RL_WIN = 10 * 60 * 1000;
 function allow(ns) { const now = Date.now(); const a = (RL.get(ns) || []).filter(t => now - t < RL_WIN); if (a.length >= RL_MAX) { RL.set(ns, a); return false; } a.push(now); if (RL.size > 5000) RL.clear(); RL.set(ns, a); return true; }
 const SLOW = { isError: true, content: [{ type: 'text', text: '저장이 너무 잦아요(10분에 60번까지). 잠시 뒤 다시 하세요. 모르는 저장이 쌓인다면 앱에서 「연결 열쇠 새로 만들기」를 누르면 예전 주소가 바로 막혀요.' }] };
-const TTL = { expirationTtl: 60 * 60 * 24 * 30 }, TTL_STATE = { expirationTtl: 60 * 60 * 24 * 90 };
+const TTL = { expirationTtl: 60 * 60 * 24 * 30 }, TTL_STATE = { expirationTtl: 60 * 60 * 24 * 30 };
 async function callTool(env, ns, ck, name, args) {
   args = args || {};
   if ((name === 'revival_save' || name === 'revival_state') && !allow(ns)) return SLOW;

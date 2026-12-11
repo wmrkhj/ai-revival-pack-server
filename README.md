@@ -5,7 +5,7 @@ AI 부활팩 앱의 「AI와 연결」 기능이 쓰는 연결 서버 코드입�
 
 ## 코드에서 확인할 수 있는 것
 - **잠가서 보관:** 저장할 때 사용자 개인 열쇠로 만든 AES-GCM 열쇠로 잠가 넣어요. 서버(KV)에는 잠긴 덩어리만 남고, 열쇠는 저장하지 않아요.
-- **보관 기간:** 대화 30일 · 작업 시작 문구 90일 뒤 자동으로 지워져요(`TTL` · `TTL_STATE`).
+- **보관 기간:** 대화 · 작업 시작 문구 모두 30일 뒤 자동으로 지워져요(2026-12-11부터 · 전엔 시작 문구 90일)(`TTL` · `TTL_STATE`).
 - **열쇠 둘:** AI에게 주는 연결 주소에는 저장만 할 수 있는 열쇠가 들어 있어요. 저장된 대화를 받아 가는 주인 열쇠는 사용자의 앱 안에만 있어요.
 - **저장 과속 막기:** 한 사람당 10분에 60번까지만 저장을 받아요(`RL_MAX` · `RL_WIN`).
 - **기록 안 남김:** 코드에 요청 내용을 기록하는 줄(`console.*`)이 없어요.
@@ -24,4 +24,4 @@ AI 부활팩 앱의 「AI와 연결」 기능이 쓰는 연결 서버 코드입�
 
 # AI Revival Pack — connection server (public source)
 
-The single Cloudflare Worker (`worker.js`) behind the app's “Connect AI” feature, published so anyone can check the app's privacy promises against the code: AES-GCM encryption with a per-user key that is never stored, 30-day / 90-day auto-expiry, separate save-only and owner keys, rate limit of 60 saves per 10 minutes, no request logging in code, and signed (Ed25519) app updates. Dashboard logs, traces and Logpush are off (checked 2026-12-11). Whether the deployed code is byte-identical to this file cannot be proven from this repository alone.
+The single Cloudflare Worker (`worker.js`) behind the app's “Connect AI” feature, published so anyone can check the app's privacy promises against the code: AES-GCM encryption with a per-user key that is never stored, 30-day auto-expiry (start text was 90 days before 2026-12-11), separate save-only and owner keys, rate limit of 60 saves per 10 minutes, no request logging in code, and signed (Ed25519) app updates. Dashboard logs, traces and Logpush are off (checked 2026-12-11). Whether the deployed code is byte-identical to this file cannot be proven from this repository alone.
