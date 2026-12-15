@@ -25,3 +25,13 @@ AI 부활팩 앱의 「AI와 연결」 기능이 쓰는 연결 서버 코드입�
 # AI Revival Pack — connection server (public source)
 
 The single Cloudflare Worker (`worker.js`) behind the app's “Connect AI” feature, published so anyone can check the app's privacy promises against the code: AES-GCM encryption with a per-user key that is never stored, 30-day auto-expiry (start text was 90 days before 2026-12-11), separate save-only and owner keys, rate limit of 60 saves per 10 minutes, no request logging in code, and signed (Ed25519) app updates. Dashboard logs, traces and Logpush are off (checked 2026-12-11). Whether the deployed code is byte-identical to this file cannot be proven from this repository alone.
+
+## 라이선스 · 이름 (License · Name)
+
+- 이 저장소의 서버 코드(`worker.js`)는 **Apache License 2.0**으로 공개합니다 — 읽고, 고치고, 다시 써도 됩니다. 전문은 `LICENSE` 파일.
+- **AI 부활팩 앱 본체 소스는 이 저장소에 없고, 공개하지 않습니다.**
+- 「AI 부활팩」 · 「AI Revival Pack」 · 「META128」 이름과 로고는 이 라이선스에 들어 있지 않아요. 허락 없이 제품 이름이나 광고에 쓰지 마세요 (Apache-2.0 제6조).
+
+- The server code in this repository (`worker.js`) is released under the **Apache License 2.0** (see `LICENSE`).
+- **The AI Revival Pack app source is not in this repository and is not open source.**
+- The names “AI 부활팩”, “AI Revival Pack” and “META128” and their logos are not licensed; do not use them for your product or promotion without permission (Apache-2.0, Section 6).
