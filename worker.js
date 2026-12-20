@@ -4,7 +4,7 @@
 //   노인도 쓰게: 사용자는 Claude 에 이 주소 하나만 붙여 넣음 · 사용자끼리 섞이지 않음(열쇠 해시로 칸 나눔) · 저장물은 30일 뒤 자동 삭제
 // 이 서버는 받은 대화를 오너의 KV에 잠깐 맡아 두었다가, 부활팩 앱이 받아 가서 팩에 넣으면 지운다.
 // v0.4 잠금: 저장할 때 사용자 개인 열쇠로 만든 AES-GCM 열쇠로 잠가 넣음 → KV 에는 잠긴 덩어리만 · 열쇠는 저장하지 않음 (단 열쇠가 주소 안에 있어 요청 기록을 남기면 보일 수 있음 → 기록을 남기지 않음)
-const VERSION = '1.2';
+const VERSION = '1.3';   // v1.3 (2026-12-19 앱방): 저장이 1,000개를 넘으면 새 저장이 안 보이던 문제 — 오래된 것부터 1,000개만 읽고 멈췄음 → 끝까지 넘겨 읽고 since 뒤 것만
 // v1.1 저장 과속 막기: 한 사람(칸)마다 10분에 60번까지만 저장 · 주소가 새어 누가 쓰레기를 쏟아부어도 바로 막힘 (KV 쓰기를 더 쓰지 않도록 서버 메모리로 셈)
 // v0.8 무료 한도 아끼기: revival_save 가 여러 주고받음을 한 번에 받음(exchanges) · AI는 매 답마다가 아니라 대화 끝이나 5번쯤마다 묶어서 저장
 // v0.7 앱 자동 업그레이드: 오너 비밀 열쇠(Ed25519)로 서명된 화면 판만 올리고 나눠 줌 · 서버는 공개 열쇠로 확인만 함
@@ -100,6 +100,12 @@ const PUBLISH_PAGE = `<!doctype html><meta charset="utf-8"><meta name="viewport"
 <body style="font:17px system-ui;max-width:640px;margin:30px auto;padding:0 16px"><h2>AI 부활팩 새 판 올리기</h2><p>오너의 서명 열쇠로 만든 release_*.json 파일만 받아요. 서명이 맞지 않으면 거절해요.</p>
 <input type="file" id="f" accept=".json"><p id="m"></p>
 <script>document.getElementById('f').onchange=async e=>{const t=await e.target.files[0].text();const r=await fetch('/app/publish',{method:'POST',headers:{'content-type':'application/json'},body:t});document.getElementById('m').textContent=r.status+' '+await r.text();};</script></body>`;
+// v1.3: since 뒤 키만 · 앞에서 limit 개 (KV list 는 오래된 키부터 나와서, 1,000개 한 쪽만 읽으면 새 저장이 영영 안 보였음)
+async function listAfter(env, ns, since, limit = 1000, hardCap = 50000) {
+  const out = []; let cursor, seen = 0;
+  do { const r = await env.PACK.list({ prefix: ns + 'e:', cursor, limit: 1000 }); for (const k of r.keys) { const n = k.name.slice(ns.length); seen++; if (!since || n > since) out.push(n); } cursor = r.list_complete ? null : r.cursor; } while (cursor && out.length < limit && seen < hardCap);
+  return out.slice(0, limit);
+}
 async function listEntries(env, ns, limit = 1000) {
   const out = []; let cursor;
   do { const r = await env.PACK.list({ prefix: ns + 'e:', cursor, limit: Math.min(1000, limit - out.length) }); out.push(...r.keys.map(k => k.name.slice(ns.length))); cursor = r.list_complete ? null : r.cursor; } while (cursor && out.length < limit);
@@ -137,7 +143,7 @@ async function callTool(env, ns, ck, name, args) {
     return { content: [{ type: 'text', text: `[부활팩 v${st.version || '?'} · 올린 때 ${st.at}]\n\n${st.start}\n\n${st.now || ''}` }] };
   }
   if (name === 'revival_status') {
-    const mx = await seenMax(env, ns); const keys = (await listEntries(env, ns, 1000)).filter(k => !mx || k > mx); const st = await open_(ck, await env.PACK.get(ns + 'state'));
+    const mx = await seenMax(env, ns); const keys = await listAfter(env, ns, mx, 1000); const st = await open_(ck, await env.PACK.get(ns + 'state'));
     return { content: [{ type: 'text', text: `저장 대기 ${keys.length}개 · 부활팩 v${(st && st.version) || '?'} (${(st && st.at) || '시작 문구 없음'})` }] };
   }
   return { isError: true, content: [{ type: 'text', text: '모르는 도구: ' + name }] };
@@ -234,7 +240,7 @@ export default {
       const lim = Math.min(+url.searchParams.get('limit') || 500, 1000), since = String(url.searchParams.get('since') || '');
       const items = [];
       for (const [N, C] of [[ns, ck]].concat(oldNs !== null ? [[oldNs, oldCk]] : [])) {   // 기기 여러 대: 받아 가도 지우지 않고(30일), 기기마다 since 로 그 뒤 것만
-        const keys = (await listEntries(env, N, 1000)).filter(k => !since || k > since);
+        const keys = await listAfter(env, N, since, lim);
         for (const k of keys.slice(0, lim)) { const v = await open_(C, await env.PACK.get(N + k)); if (v) items.push(v); }
       }
       items.sort((a, b) => String(a.id).localeCompare(String(b.id)));
